@@ -19,6 +19,10 @@
   const SHEET_ID = '1ansukTKyHMJjGrgs3dhghJtDnqVJaSOogiWPhe_r3F8';
   const REFRESH_MS = 60000; // vuelve a consultar el Sheet cada 60s
 
+  const terminoBusqueda = (new URLSearchParams(window.location.search).get('q') || '')
+    .trim()
+    .toLocaleLowerCase('es-MX');
+
   // Clave del carrito en localStorage. DEBE ser la misma que usa carrito.js
   const CLAVE_CARRITO = 'carrito';
 
@@ -80,15 +84,30 @@
       stock: encabezados.indexOf('stock'),
       imagen: encabezados.indexOf('imagen'),
     };
+    if (idx.id < 0 || idx.nombre < 0 || idx.precio < 0) {
+      throw new Error('Faltan las columnas requeridas: id, Producto y Precio.');
+    }
 
     return filas.slice(1)
       .filter(f => f[idx.nombre] && f[idx.nombre].trim() !== '')
-      .map(f => {
-        const precio = parseFloat(f[idx.precio]) || 0;
-        const descuento = parseFloat(f[idx.descuento]) || 0;
-        const stock = idx.stock >= 0 ? (parseInt(f[idx.stock], 10) || 0) : 1;
+      .map((f, index) => {
+        const precio = Number.parseFloat(f[idx.precio]);
+        const descuentoValor = idx.descuento >= 0 ? (f[idx.descuento] || '').trim() : '';
+        const descuento = descuentoValor !== ''
+          ? Number.parseFloat(descuentoValor)
+          : 0;
+        const stockValor = idx.stock >= 0 ? (f[idx.stock] || '').trim() : '';
+        const stock = idx.stock >= 0
+          ? (stockValor === '' ? 0 : Number(stockValor))
+          : 1;
+        if (!Number.isFinite(precio) || precio < 0
+          || !Number.isFinite(descuento) || descuento < 0 || descuento > 100
+          || !Number.isInteger(stock) || stock < 0 || !f[idx.id] || f[idx.id].trim() === '') {
+          console.warn(`SONIQ: se omitió un producto con datos inválidos en la fila ${index + 2}`);
+          return null;
+        }
         return {
-          id: f[idx.id] || '',
+          id: f[idx.id].trim(),
           nombre: f[idx.nombre] || '',
           precio,
           descuento,
@@ -96,7 +115,8 @@
           stock,
           imagen: idx.imagen >= 0 ? (f[idx.imagen] || '').trim() : '',
         };
-      });
+      })
+      .filter(producto => producto !== null);
   }
 
   function formatoMoneda(valor) {
@@ -174,15 +194,31 @@
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       const texto = await resp.text();
       const productos = filasAProductos(parseCSV(texto));
+      const resultados = terminoBusqueda
+        ? productos.filter((producto) => `${producto.nombre} ${producto.id}`.toLocaleLowerCase('es-MX').includes(terminoBusqueda))
+        : productos;
 
       contenedor.innerHTML = '';
-      if (!productos.length) {
-        contenedor.innerHTML = '<p class="accordion__empty">No hay productos disponibles en esta categoría.</p>';
+      if (!resultados.length) {
+        contenedor.textContent = '';
+        const mensaje = document.createElement('p');
+        mensaje.className = 'accordion__empty';
+        mensaje.textContent = terminoBusqueda
+          ? 'No hay productos que coincidan con tu búsqueda en esta categoría.'
+          : 'No hay productos disponibles en esta categoría.';
+        contenedor.appendChild(mensaje);
         return;
+      }
+      if (terminoBusqueda) {
+        const acordeon = contenedor.closest('[data-accordion]');
+        const panel = acordeon && acordeon.querySelector('.accordion__panel');
+        const encabezado = acordeon && acordeon.querySelector('.accordion__header');
+        if (panel) panel.classList.add('is-open');
+        if (encabezado) encabezado.setAttribute('aria-expanded', 'true');
       }
       const claseImagen = tall ? 'product-card__image-placeholder--tall' : '';
       const fragmento = document.createDocumentFragment();
-      productos.forEach(p => {
+      resultados.forEach(p => {
         catalogo.set(`${hoja}:${p.id}`, p); // se guarda para el botón "Comprar"
         fragmento.appendChild(tarjetaProducto(p, claseImagen, hoja));
       });
@@ -210,6 +246,7 @@
       const datos = JSON.parse(localStorage.getItem(CLAVE_CARRITO) || '[]');
       return Array.isArray(datos) ? datos : [];
     } catch (err) {
+      console.error('SONIQ: no se pudo leer el carrito', err);
       return []; // JSON dañado -> se empieza un carrito nuevo
     }
   }
@@ -233,11 +270,13 @@
         descuento: producto.descuento, // porcentaje
         imagen: producto.imagen,
         cantidad: 1,
+        stock: producto.stock,
       });
     }
 
     try {
       localStorage.setItem(CLAVE_CARRITO, JSON.stringify(carrito));
+      window.dispatchEvent(new Event('soniq:cart-updated'));
     } catch (err) {
       console.error('SONIQ: no se pudo guardar el carrito', err);
       return false;

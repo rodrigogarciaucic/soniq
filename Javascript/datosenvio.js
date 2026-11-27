@@ -24,15 +24,26 @@
   const porId = (id) => document.getElementById(id);
 
   function leer(clave) {
-    try { const crudo = sessionStorage.getItem(clave); return crudo ? JSON.parse(crudo) : null; } catch (err) { return null; }
+    try { const crudo = sessionStorage.getItem(clave); return crudo ? JSON.parse(crudo) : null; } catch (err) {
+      console.error(`SONIQ: no se pudo leer "${clave}"`, err);
+      return null;
+    }
   }
 
   function guardar(clave, valor) {
-    try { sessionStorage.setItem(clave, JSON.stringify(valor)); } catch (err) { console.error('Error', err); }
+    try {
+      sessionStorage.setItem(clave, JSON.stringify(valor));
+      return true;
+    } catch (err) {
+      console.error(`SONIQ: no se pudo guardar "${clave}"`, err);
+      return false;
+    }
   }
 
   function borrar(clave) {
-    try { sessionStorage.removeItem(clave); } catch (err) { }
+    try { sessionStorage.removeItem(clave); } catch (err) {
+      console.error(`SONIQ: no se pudo borrar "${clave}"`, err);
+    }
   }
 
   let datosValidados = false;
@@ -78,6 +89,7 @@
   function aplicarEstadoFinal() {
     compraFinalizada = true;
     porId('envio-form').querySelectorAll('input, select, textarea, button').forEach((el) => { el.disabled = true; });
+    porId('btn-finalizar').textContent = 'Pedido registrado';
     porId('form-error').hidden = true;
     porId('form-ok').hidden = true;
     porId('final-ok').hidden = false;
@@ -123,8 +135,14 @@
         actualizarFinalizar();
         return;
       }
+      if (!guardar(CLAVE_ENVIO, { datos, fechaPago: pagoActual.fecha })) {
+        datosValidados = false;
+        porId('form-error').textContent = 'No se pudieron guardar los datos de envío. Intenta nuevamente.';
+        porId('form-error').hidden = false;
+        actualizarFinalizar();
+        return;
+      }
       datosValidados = true;
-      guardar(CLAVE_ENVIO, { datos, fechaPago: pagoActual.fecha });
       porId('form-ok').hidden = false;
       actualizarFinalizar();
     });
@@ -148,12 +166,12 @@
       const textoOriginal = btnFinalizar.textContent;
       btnFinalizar.textContent = "Procesando pedido...";
       btnFinalizar.disabled = true;
+      porId('envio-form').querySelectorAll('input, select, textarea, button').forEach((el) => { el.disabled = true; });
 
       try {
-        // Leer carrito (asumiendo que la clave de tu LocalStorage es 'carrito')
-        const carritoLocal = JSON.parse(localStorage.getItem('carrito') || '[]');
-        const productosStr = carritoLocal.length > 0 
-          ? carritoLocal.map(p => `${p.nombre || p.titulo} (x${p.cantidad || 1})`).join(' | ') 
+        const productosPagados = Array.isArray(pagoActual.productos) ? pagoActual.productos : [];
+        const productosStr = productosPagados.length > 0
+          ? productosPagados.map((p) => `${p.nombre} (x${p.cantidad})`).join(' | ')
           : "Sin productos";
 
         const payload = {
@@ -173,21 +191,21 @@
         // Reemplaza esta línea con el enlace de tu Apps Script
         const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbxSSYv82nejCiD-jyWiVgY6mBqK2kF6fMUq4Q7x09aRXEP2OiCht7ajEp7PCMim9ciBkQ/exec';
 
-        await fetch(URL_SCRIPT, {
+        const respuesta = await fetch(URL_SCRIPT, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
-
-        // Limpia el carrito al terminar
-        localStorage.removeItem('carrito');
+        if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
 
         guardar(CLAVE_FINAL, { fechaPago: pagoActual.fecha });
         aplicarEstadoFinal();
 
       } catch (error) {
         console.error("Error al registrar pedido:", error);
-        alert("Ocurrió un problema de conexión al registrar el pedido. Intenta nuevamente.");
+        porId('form-error').textContent = 'No se pudo registrar el pedido. Revisa tu conexión e intenta nuevamente.';
+        porId('form-error').hidden = false;
+        porId('envio-form').querySelectorAll('input, select, textarea, button').forEach((el) => { el.disabled = false; });
         btnFinalizar.textContent = textoOriginal;
         btnFinalizar.disabled = false;
       }
@@ -196,7 +214,10 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     pagoActual = leer(CLAVE_PAGO);
-    if (!pagoActual) {
+    if (!pagoActual || typeof pagoActual.fecha !== 'string'
+      || !Number.isFinite(Number(pagoActual.totalFinal))
+      || !Array.isArray(pagoActual.productos) || pagoActual.productos.length === 0) {
+      borrar(CLAVE_PAGO);
       window.location.replace(PAGINA_PAGO);
       return;
     }

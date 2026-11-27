@@ -16,7 +16,8 @@
        "precio": 12699,        // precio original, sin descuento
        "descuento": 20,        // porcentaje (0 si no hay)
        "imagen": "url.png",    // opcional
-       "cantidad": 1
+       "cantidad": 1,
+       "stock": 5             // opcional, limita incrementos según el catálogo
      }
    ]
    ============================================================ */
@@ -50,6 +51,9 @@
           descuento: parseFloat(p.descuento) || 0,
           imagen: String(p.imagen ?? '').trim(),
           cantidad: Math.max(1, parseInt(p.cantidad, 10) || 1),
+          stock: Number.isInteger(Number(p.stock)) && p.stock !== null && p.stock !== undefined
+            ? Math.max(0, Number(p.stock))
+            : null,
         }))
         .filter((p) => p.nombre !== '');
     } catch (err) {
@@ -164,6 +168,7 @@
     mas.dataset.qtyPlus = '';
     mas.setAttribute('aria-label', 'Aumentar cantidad');
     mas.textContent = '+';
+    mas.disabled = producto.stock !== null && producto.cantidad >= producto.stock;
 
     qty.append(menos, valor, mas);
     art.appendChild(qty);
@@ -256,6 +261,7 @@
       if (!carrito[indice]) return;
 
       if (e.target.closest('[data-qty-plus]')) {
+        if (carrito[indice].stock !== null && carrito[indice].cantidad >= carrito[indice].stock) return;
         carrito[indice].cantidad += 1;
       } else if (e.target.closest('[data-qty-minus]')) {
         if (carrito[indice].cantidad > 1) {
@@ -268,6 +274,7 @@
       }
 
       guardarCarrito(carrito);
+      window.dispatchEvent(new Event('soniq:cart-updated'));
       render(); // si se quitó el último producto, mostrará el mensaje y redirigirá
     });
 

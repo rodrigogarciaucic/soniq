@@ -45,7 +45,7 @@
          COLUMNA IZQUIERDA: FORMULARIO DE ENVÍO
          ============================================================ -->
     <section class="payment">
-      <p class="payment__intro">Introduce tus datos de envío de forma segura y simulada</p>
+      <p class="payment__intro">Pedido de prueba: no ingreses datos reales. Al finalizar, estos datos se enviarán al registro de prueba de Google Sheets.</p>
 
       <!-- El <fieldset> con <legend> crea el título "Dirección de entrega"
            encima del borde rojo, igual que en la página de pago -->
@@ -61,55 +61,55 @@
             <div class="field field--full">
               <label class="field__label" for="nombre">Nombre completo</label>
               <input class="field__input" type="text" id="nombre" name="nombre"
-                     placeholder="Nombre y apellidos de quien recibe" autocomplete="off">
+                       placeholder="Nombre y apellidos de quien recibe" autocomplete="shipping name" required>
             </div>
 
             <!-- TELÉFONO -->
             <div class="field">
               <label class="field__label" for="telefono">Teléfono</label>
               <input class="field__input" type="tel" id="telefono" name="telefono"
-                     placeholder="10 dígitos" inputmode="numeric" maxlength="10">
+                       placeholder="10 dígitos" inputmode="numeric" maxlength="10" autocomplete="shipping tel" required>
             </div>
 
             <!-- CORREO -->
             <div class="field">
               <label class="field__label" for="correo">Correo electrónico</label>
               <input class="field__input" type="email" id="correo" name="correo"
-                     placeholder="nombre@correo.com">
+                       placeholder="nombre@correo.com" autocomplete="shipping email" required>
             </div>
 
             <!-- CALLE Y NÚMERO -->
             <div class="field field--full">
               <label class="field__label" for="calle">Calle y número</label>
               <input class="field__input" type="text" id="calle" name="calle"
-                     placeholder="Calle, número exterior e interior">
+                       placeholder="Calle, número exterior e interior" autocomplete="shipping street-address" required>
             </div>
 
             <!-- COLONIA -->
             <div class="field">
               <label class="field__label" for="colonia">Colonia</label>
               <input class="field__input" type="text" id="colonia" name="colonia"
-                     placeholder="Colonia">
+                       placeholder="Colonia" autocomplete="shipping address-line2" required>
             </div>
 
             <!-- CÓDIGO POSTAL -->
             <div class="field">
               <label class="field__label" for="cp">Código postal</label>
               <input class="field__input" type="text" id="cp" name="cp"
-                     placeholder="5 dígitos" inputmode="numeric" maxlength="5">
+                       placeholder="5 dígitos" inputmode="numeric" maxlength="5" autocomplete="shipping postal-code" required>
             </div>
 
             <!-- CIUDAD -->
             <div class="field">
               <label class="field__label" for="ciudad">Ciudad o municipio</label>
               <input class="field__input" type="text" id="ciudad" name="ciudad"
-                     placeholder="Ciudad o municipio">
+                       placeholder="Ciudad o municipio" autocomplete="shipping address-level2" required>
             </div>
 
             <!-- ESTADO -->
             <div class="field">
               <label class="field__label" for="estado">Estado</label>
-              <select class="field__input" id="estado" name="estado">
+              <select class="field__input" id="estado" name="estado" autocomplete="shipping address-level1" required>
                 <option value="">Selecciona tu estado</option>
                 <option>Aguascalientes</option>
                 <option>Baja California</option>
@@ -206,8 +206,7 @@
 
       <!-- Mensaje final (aparece al finalizar la compra y se queda fijo) -->
       <p class="summary__final" id="final-ok" role="status" hidden>
-        ¡Tu compra se generó correctamente! En breve saldrá tu pedido a tu casa.
-        Gracias por tu compra.
+        ¡Tu pedido de prueba se registró correctamente! No se realizó ningún cobro ni envío real.
       </p>
 
       <p class="summary__note">Pedido simulado: no se realiza ningún cobro ni envío real.</p>

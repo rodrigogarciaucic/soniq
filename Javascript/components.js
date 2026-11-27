@@ -1,10 +1,15 @@
 fetch("header.html")
-    .then(respuesta => respuesta.text())
+    .then(respuesta => {
+        if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+        return respuesta.text();
+    })
     .then(datos => {
         document.getElementById("header").innerHTML = datos;
-        
-        // --- INICIO DEL CÓDIGO DEL CONTADOR ---
-              function actualizarContadorHeader() {
+        const terminoBusqueda = new URLSearchParams(window.location.search).get('q');
+        const buscador = document.querySelector('.header__search-input');
+        if (buscador && terminoBusqueda) buscador.value = terminoBusqueda;
+
+        function actualizarContadorHeader() {
             const enlaceCarrito = document.querySelector('.header__icons-placeholder a[href*="carrito.html"]');
             if (!enlaceCarrito) return;
 
@@ -34,7 +39,7 @@ fetch("header.html")
                     return;
                 }
 
-                const totalArticulos = datosStorage.reduce((acc, p) => acc + (parseInt(p.cantidad, 10) || 1), 0);
+                const totalArticulos = datosStorage.reduce((acc, p) => acc + Math.max(1, parseInt(p.cantidad, 10) || 1), 0);
 
                 if (totalArticulos > 0) {
                     contadorEl.textContent = totalArticulos > 99 ? '99+' : totalArticulos;
@@ -43,18 +48,23 @@ fetch("header.html")
                     contadorEl.classList.add('hidden');
                 }
             } catch (err) {
+                console.error('SONIQ: no se pudo actualizar el contador del carrito', err);
                 contadorEl.classList.add('hidden');
             }
         }
 
         actualizarContadorHeader();
         window.addEventListener('storage', actualizarContadorHeader);
-        setInterval(actualizarContadorHeader, 300);
-        // --- FIN DEL CÓDIGO DEL CONTADOR ---
-    });
+        window.addEventListener('soniq:cart-updated', actualizarContadorHeader);
+    })
+    .catch(error => console.error('SONIQ: no se pudo cargar el encabezado', error));
 
 fetch("footer.html")
-    .then(respuesta => respuesta.text())
+    .then(respuesta => {
+        if (!respuesta.ok) throw new Error(`HTTP ${respuesta.status}`);
+        return respuesta.text();
+    })
     .then(datos => {
         document.getElementById("footer").innerHTML = datos;
-    });
+    })
+    .catch(error => console.error('SONIQ: no se pudo cargar el pie de página', error));

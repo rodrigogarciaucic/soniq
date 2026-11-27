@@ -78,25 +78,37 @@
       const crudo = sessionStorage.getItem(CLAVE_PAGO);
       return crudo ? JSON.parse(crudo) : null;
     } catch (err) {
+      console.error('SONIQ: no se pudo leer el estado del pago', err);
       return null;
     }
   }
 
-  function guardarPago(resumen) {
+  function guardarPago(resumen, carrito) {
     try {
       sessionStorage.setItem(CLAVE_PAGO, JSON.stringify({
         ...resumen,
         fecha: new Date().toISOString(),
+        productos: carrito.map((producto) => ({
+          id: producto.id,
+          nombre: producto.nombre,
+          precio: producto.precio,
+          descuento: producto.descuento,
+          cantidad: producto.cantidad,
+        })),
       }));
+      return true;
     } catch (err) {
       console.error('SONIQ: no se pudo guardar el pago', err);
+      return false;
     }
   }
 
   function borrarPago() {
     try {
       sessionStorage.removeItem(CLAVE_PAGO);
-    } catch (err) { /* sin acción */ }
+    } catch (err) {
+      console.error('SONIQ: no se pudo borrar el pago anterior', err);
+    }
   }
 
   // ---------- Resumen de compra ----------
@@ -263,8 +275,22 @@
       }
 
       // ---- Pago simulado aprobado ----
-      guardarPago(calcularTotales(carrito)); // marca el pago como aprobado
+      if (!guardarPago(calcularTotales(carrito), carrito)) {
+        msgError.textContent = 'No se pudo guardar el estado del pago. Intenta nuevamente.';
+        msgError.hidden = false;
+        return;
+      }
 
+      try {
+        localStorage.removeItem(CLAVE_CARRITO);
+      } catch (err) {
+        borrarPago();
+        console.error('SONIQ: no se pudo vaciar el carrito después del pago', err);
+        msgError.textContent = 'No se pudo actualizar el carrito. Intenta nuevamente.';
+        msgError.hidden = false;
+        return;
+      }
+      window.dispatchEvent(new Event('soniq:cart-updated'));
 
       form.reset(); // borra los datos de la tarjeta de la pantalla
       aplicarEstadoPagado();
