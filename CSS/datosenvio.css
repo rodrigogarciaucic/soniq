@@ -81,6 +81,7 @@ body {
   font-weight: 700;
   font-size: 18px;
   margin-bottom: 14px;
+  color: #ffffff;
 }
 
 /* Caja con borde rojo. El <fieldset> permite que el <legend>
@@ -100,6 +101,7 @@ body {
   font-weight: 700;
   font-size: 19px;
   padding: 0 4px;
+  color: #ffffff;
 }
 
 /* ------------------------------------------------------
@@ -126,6 +128,7 @@ body {
 .field__label {
   font-size: 13px;
   font-weight: 700;
+  color: #ffffff;
 }
 
 .field__optional {
@@ -255,6 +258,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  color: #ffffff;
 }
 
 .summary__title {
@@ -322,6 +326,7 @@ body {
   font-size: 11px;
   text-align: center;
   margin-top: 4px;
+  color: #ffffff;
 }
 
 /* ======================================================
